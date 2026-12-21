@@ -1,0 +1,88 @@
+export const STATUSES = ["Open", "Submitted", "Changes requested", "Accepted", "Not accomplished"] as const;
+export type Status = (typeof STATUSES)[number];
+
+export const STANDARDS = [
+  "PS1 Assessment and management of E&S risks",
+  "PS2 Labour and working conditions",
+  "PS3 Resource efficiency and pollution prevention",
+  "PS4 Community health, safety and security",
+  "PS5 Land acquisition and involuntary resettlement",
+  "PS6 Biodiversity conservation",
+  "PS7 Indigenous peoples",
+  "PS8 Cultural heritage",
+  "Exclusion list",
+  "Client protection",
+  "2X gender criteria",
+  "Reporting",
+  "Other",
+];
+export const FI_TYPES = ["Microfinance institution", "SME lender", "Bank", "Leasing company", "Agri lender", "Fintech lender", "Other"];
+export const CATEGORIES = ["FI-1 (high risk)", "FI-2 (medium risk)", "FI-3 (low risk)"];
+
+export type Profile = {
+  id: string;
+  email: string;
+  full_name: string;
+  role: "manager" | "investee";
+  fund_id: string;
+  investee_id: string | null;
+};
+
+export type Investee = {
+  id: string;
+  fund_id: string;
+  name: string;
+  country: string;
+  fi_type: string;
+  category: string;
+};
+
+export type AiReview = {
+  verdict: "Meets" | "Partially meets" | "Does not meet" | "Cannot assess";
+  recommendation: "Accept" | "Request changes";
+  confidence: "high" | "medium" | "low";
+  summary: string;
+  met: string[];
+  gaps: string[];
+  message_to_investee: string;
+  reviewed_at: string;
+  files: string[];
+};
+
+export type Item = {
+  id: string;
+  fund_id: string;
+  investee_id: string;
+  ref: string;
+  action: string;
+  standard: string;
+  deliverable: string;
+  due_date: string | null;
+  priority: string;
+  status: Status;
+  ai_review: AiReview | null;
+  ai_sig: string | null;
+  ai_error: string | null;
+  submitted_at: string | null;
+  closed_at: string | null;
+};
+
+export type Evidence = {
+  id: string;
+  item_id: string;
+  investee_id: string;
+  file_path: string;
+  file_name: string;
+  size_bytes: number;
+  mime: string;
+  role: string;
+  created_at: string;
+};
+
+export type Message = {
+  id: string;
+  item_id: string;
+  role: "fund" | "investee";
+  body: string;
+  created_at: string;
+};

@@ -1,0 +1,74 @@
+import Link from "next/link";
+import type { Item } from "@/lib/types";
+import { evidenceSig, isLate } from "@/lib/util";
+
+export function TopBar({ role, name }: { role: "manager" | "investee"; name?: string }) {
+  return (
+    <div className="top">
+      <div className="wrap">
+        <Link className="brand" href="/">ESAP portal</Link>
+        <nav>
+          {role === "manager" ? (
+            <>
+              <Link href="/manager">Review</Link>
+              <Link href="/manager/items">All items</Link>
+              <Link href="/manager/investees">Investees and access</Link>
+            </>
+          ) : (
+            <span className="muted">{name}</span>
+          )}
+        </nav>
+        <form action="/auth/signout" method="post"><button>Sign out</button></form>
+      </div>
+    </div>
+  );
+}
+
+export function StatusChip({ item }: { item: Pick<Item, "status" | "due_date"> }) {
+  if (isLate(item)) return <span className="chip fail">Overdue · {item.status}</span>;
+  const k = { Accepted: "acc", Submitted: "sub", "Changes requested": "chg", "Not accomplished": "fail", Open: "" }[item.status];
+  return <span className={`chip ${k}`}>{item.status}</span>;
+}
+
+export function AiChip({ item, evidenceIds }: { item: Item; evidenceIds: string[] }) {
+  const current = item.ai_sig === evidenceSig(evidenceIds);
+  if (!evidenceIds.length) return null;
+  if (!current) return <span className="chip ai">Claude is reviewing…</span>;
+  if (item.ai_error && (!item.ai_review)) return <span className="chip fail">Review failed</span>;
+  if (!item.ai_review) return null;
+  const ok = item.ai_review.recommendation === "Accept";
+  return <span className={`chip ai ${ok ? "" : "no"}`}>Claude: {ok ? "accept" : "ask for changes"} · {item.ai_review.confidence}</span>;
+}
+
+export function ProgressBar({ name, sub, items, href }: { name: string; sub: string; items: Item[]; href?: string }) {
+  const n = items.length || 1;
+  const c = { acc: 0, sub: 0, chg: 0, fail: 0 };
+  for (const i of items) {
+    if (isLate(i) || i.status === "Not accomplished") c.fail++;
+    else if (i.status === "Accepted") c.acc++;
+    else if (i.status === "Submitted") c.sub++;
+    else if (i.status === "Changes requested") c.chg++;
+  }
+  const inner = (
+    <>
+      <span className="nm">{name}<small>{sub}</small></span>
+      <span className="track">
+        {(["acc", "sub", "chg", "fail"] as const).map((k) => c[k] ? <i key={k} style={{ width: `${(c[k] / n) * 100}%`, background: `var(--s-${k})` }} /> : null)}
+      </span>
+      <span className="pct">{items.length ? `${c.acc} of ${items.length}` : "no items"}</span>
+    </>
+  );
+  return href ? <Link className="bar" href={href}>{inner}</Link> : <div className="bar">{inner}</div>;
+}
+
+export function Legend() {
+  return (
+    <div className="legend">
+      <span style={{ ["--c" as string]: "var(--s-acc)" }}>Accepted</span>
+      <span style={{ ["--c" as string]: "var(--s-sub)" }}>Submitted, awaiting review</span>
+      <span style={{ ["--c" as string]: "var(--s-chg)" }}>Changes requested</span>
+      <span style={{ ["--c" as string]: "var(--s-open)" }}>Open</span>
+      <span style={{ ["--c" as string]: "var(--s-fail)" }}>Overdue or not accomplished</span>
+    </div>
+  );
+}

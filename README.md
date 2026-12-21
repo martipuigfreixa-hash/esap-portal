@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ESAP portal
 
-## Getting Started
+A web platform for impact debt funds to track Environmental and Social Action Plans (ESAPs) with their investees.
 
-First, run the development server:
+- **Investee portal**: each investee signs in with an email link, sees only its own ESAP items, uploads evidence per item and messages the fund.
+- **AI pre-screen**: when evidence arrives, Claude reads the files (PDF, Word, text, images) and checks them against the item's acceptance criteria. It suggests "accept" or "request changes", lists what is shown and what is missing, and drafts the reply.
+- **Manager review**: the ESG manager sees a review inbox, accepts or sends back with one click, and drafts reminders for overdue items.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Built with Next.js, Supabase (database, sign-in, private file storage with row level security) and the Claude API. Demo data is invented and based only on public standards (IFC Performance Standards, exclusion lists, Client Protection, 2X).
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Set-up (about 30 minutes, all in the browser)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 1. Supabase
+1. Create a free account at supabase.com and a **new project**. Choose region **EU (Frankfurt)** and save the database password somewhere safe.
+2. Open **SQL Editor**, click **New query**, paste the whole of `supabase/schema.sql` and click **Run**.
+3. Open **Authentication → URL Configuration** and set **Site URL** to your Vercel address (step 3), for example `https://esap-portal.vercel.app`. Add `https://esap-portal.vercel.app/**` under Redirect URLs.
+4. Open **Project Settings → API keys** (or **API**). You need: the Project URL, the anon or publishable key, and the service_role or secret key.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 2. Claude API key
+1. Sign in at console.anthropic.com, add a payment method and set a **monthly spend limit** (for example 20 EUR).
+2. Create an API key.
 
-## Learn More
+### 3. Vercel
+1. Sign in at vercel.com with GitHub and **import** this repository.
+2. Before deploying, open **Environment Variables** and add:
+   - `NEXT_PUBLIC_SUPABASE_URL`: Supabase Project URL
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: anon / publishable key
+   - `SUPABASE_SERVICE_ROLE_KEY`: service_role / secret key (keep this secret)
+   - `ANTHROPIC_API_KEY`: the Claude API key
+   - `OWNER_EMAIL`: your email. The first time you sign in with it, you become the fund's first ESG manager.
+   - `FUND_NAME`: your fund's name (optional)
+   - `NEXT_PUBLIC_SITE_URL`: the site address, once you know it
+3. Click **Deploy**.
 
-To learn more about Next.js, take a look at the following resources:
+### 4. First use
+1. Open the site and sign in with `OWNER_EMAIL`. You get a sign-in link by email.
+2. Click **Load demo data**, or add your own investees and ESAP items.
+3. Invite an investee user under **Investees and access**. They sign in on the same site with that email.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Supabase's built-in email sender is limited to a few sign-in emails per hour. For real use, add your own email sender under Authentication → Emails → SMTP.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## How security works
+- Every table has row level security: managers see their own fund, investee users see only their own investee's items, files and messages.
+- Files are in a private storage bucket. Links expire after one hour.
+- The service role key and the Claude API key are only used on the server.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Run it on your own computer (optional)
+Install Node.js 20+, then `npm install`, copy `.env.example` to `.env.local`, fill it in, and run `npm run dev`.

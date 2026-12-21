@@ -1,0 +1,18 @@
+import type { Item } from "./types";
+
+export const today = () => {
+  const d = new Date();
+  return d.toISOString().slice(0, 10);
+};
+export const waiting = (i: Pick<Item, "status">) => i.status === "Open" || i.status === "Changes requested";
+export const isLate = (i: Pick<Item, "status" | "due_date">) => !!i.due_date && i.due_date < today() && waiting(i);
+export const inDays = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+
+export const fmtDate = (s: string | null) =>
+  s ? new Date(s + (s.length === 10 ? "T12:00:00Z" : "")).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+export const fmtTime = (s: string) =>
+  new Date(s).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+export const kb = (n: number) => (n > 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB");
+
+/** Signature of the evidence set: when files change, the AI review is out of date. */
+export const evidenceSig = (ids: string[]) => [...ids].sort().join(",");
