@@ -115,6 +115,11 @@ $$ select role from public.profiles where id = auth.uid() $$;
 create or replace function public.my_investee() returns uuid language sql stable security definer set search_path = public as
 $$ select investee_id from public.profiles where id = auth.uid() $$;
 
+-- Table permissions (newer Supabase projects do not grant them automatically).
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
+grant execute on all functions in schema public to authenticated, service_role;
+
 -- Row level security: managers see their whole fund, investees only their own rows
 alter table public.funds enable row level security;
 alter table public.investees enable row level security;
