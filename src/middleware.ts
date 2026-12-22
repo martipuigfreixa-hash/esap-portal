@@ -2,12 +2,12 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, isConfigured } from "@/lib/supabase/env";
 
-const PUBLIC = ["/login", "/auth", "/setup"];
+const PUBLIC = ["/login", "/auth", "/setup", "/demo"];
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
   if (!isConfigured()) {
-    if (request.nextUrl.pathname.startsWith("/setup")) return response;
+    if (request.nextUrl.pathname.startsWith("/setup") || request.nextUrl.pathname === "/") return response;
     return NextResponse.redirect(new URL("/setup", request.url));
   }
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -24,7 +24,7 @@ export async function middleware(request: NextRequest) {
   });
   const { data } = await supabase.auth.getClaims();
   const path = request.nextUrl.pathname;
-  if (!data?.claims && !PUBLIC.some((p) => path.startsWith(p))) {
+  if (!data?.claims && path !== "/" && !PUBLIC.some((p) => path.startsWith(p))) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

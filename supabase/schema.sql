@@ -193,3 +193,16 @@ create policy evidence_files_upload on storage.objects for insert with check (
 drop policy if exists evidence_files_delete on storage.objects;
 create policy evidence_files_delete on storage.objects for delete using (
   bucket_id = 'evidence' and (storage.foldername(name))[1] = public.my_fund()::text and public.my_role() = 'manager');
+-- Demo requests from the public website. Only the server (service role) can read or write them.
+create table if not exists public.demo_requests (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  email text not null,
+  organization text not null default '',
+  job_title text not null default '',
+  message text not null default '',
+  status text not null default 'New',
+  created_at timestamptz not null default now()
+);
+alter table public.demo_requests enable row level security;
+grant select, insert, update, delete on public.demo_requests to service_role;

@@ -1,19 +1,22 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
+import { isOwner } from "@/lib/owner";
 import type { Item } from "@/lib/types";
 import { evidenceSig, isLate } from "@/lib/util";
 
-export function TopBar({ role, name }: { role: "manager" | "investee"; name?: string }) {
+export async function TopBar({ role, name }: { role: "manager" | "investee"; name?: string }) {
+  const owner = role === "manager" && (await isOwner());
   return (
     <div className="top">
       <div className="wrap">
-        <Link className="brand" href="/" aria-label="Home"><Logo light size={34} /></Link>
+        <Link className="brand" href="/app" aria-label="Home"><Logo light size={34} /></Link>
         <nav>
           {role === "manager" ? (
             <>
               <Link href="/manager">Review</Link>
               <Link href="/manager/items">All items</Link>
               <Link href="/manager/investees">Investees and access</Link>
+              {owner && <Link href="/manager/demo-requests">Demo requests</Link>}
             </>
           ) : (
             <span className="muted">{name}</span>

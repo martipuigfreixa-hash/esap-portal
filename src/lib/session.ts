@@ -69,7 +69,7 @@ export const getProfile = cache(async function getProfile(): Promise<{ profile: 
 
 export async function requireRole(role: "manager" | "investee") {
   const { profile } = await getProfile();
-  if (!profile) redirect("/");
+  if (!profile) redirect("/app");
   if (profile.role !== role) redirect(profile.role === "manager" ? "/manager" : "/portal");
   return profile;
 }
