@@ -2,9 +2,9 @@ import { BRAND } from "@/lib/brand";
 
 /** Leaf with a check mark: environmental and social, approved. */
 export function LogoMark({ size = 32, light = false }: { size?: number; light?: boolean }) {
-  const bg = light ? "#f6f1e6" : "#1f4d37";
-  const leaf = light ? "#2e6b4e" : "#a9c6a6";
-  const check = light ? "#f6f1e6" : "#1f4d37";
+  const bg = light ? "#f6f1e6" : "#12301f";
+  const leaf = light ? "#1d4a32" : "#8fb894";
+  const check = light ? "#f6f1e6" : "#12301f";
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
       <rect width="64" height="64" rx="16" fill={bg} />

@@ -1,7 +1,7 @@
 :root{color-scheme:light;
 --bg:#f6f1e6;--card:#fffcf5;--ink:#1d2a22;--mut:#5f6b62;--line:#e3dbc9;--soft:#efe8d7;
---green:#2e6b4e;--green-d:#1f4d37;--sage:#a9c6a6;--red:#b4442c;--blue:var(--green);
---s-acc:#2e6b4e;--s-sub:#8fb79a;--s-chg:#d9a441;--s-open:#e6dfcf;--s-fail:#b4442c}
+--green:#1d4a32;--green-d:#12301f;--sage:#8fb894;--red:#b4442c;--blue:var(--green);
+--s-acc:#1d4a32;--s-sub:#8fb79a;--s-chg:#d9a441;--s-open:#e6dfcf;--s-fail:#b4442c}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--font-sans),system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
@@ -27,7 +27,7 @@ label{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
 .top nav{display:flex;gap:16px;flex:1;flex-wrap:wrap}
 .top nav a,.top nav span{text-decoration:none;color:#cfe0cf}
 .top nav a:hover{color:#fff}
-.top button{background:transparent;color:#f6f1e6;border-color:#4f7a62}
+.top button{background:transparent;color:#f6f1e6;border-color:#3d6a50}
 header.hero{padding:38px 0 30px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#eaf1e3 0%,var(--bg) 100%)}
 header.hero .wrap{display:grid;gap:10px}
 .lede{max-width:66ch;font-size:17px}
