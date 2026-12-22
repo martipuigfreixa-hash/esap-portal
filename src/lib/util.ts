@@ -16,3 +16,20 @@ export const kb = (n: number) => (n > 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.
 
 /** Signature of the evidence set: when files change, the AI review is out of date. */
 export const evidenceSig = (ids: string[]) => [...ids].sort().join(",");
+
+/** Deadline bucket of an item that is not yet accepted: overdue, due within 1 month, within 3 months, or later. */
+export type Bucket = "over" | "1m" | "3m" | "later";
+export const BUCKETS: { key: Bucket; label: string; short: string }[] = [
+  { key: "over", label: "Overdue", short: "Overdue" },
+  { key: "1m", label: "Due in 1 month or less", short: "≤ 1 month" },
+  { key: "3m", label: "Due in 1 to 3 months", short: "1–3 months" },
+  { key: "later", label: "Due in more than 3 months", short: "> 3 months" },
+];
+export const bucket = (i: Pick<Item, "status" | "due_date">): Bucket | null => {
+  if (i.status === "Accepted") return null;
+  if (!i.due_date) return "later";
+  if (i.due_date < today()) return "over";
+  if (i.due_date <= inDays(30)) return "1m";
+  if (i.due_date <= inDays(91)) return "3m";
+  return "later";
+};

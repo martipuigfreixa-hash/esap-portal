@@ -15,9 +15,9 @@ export const STANDARDS = [
   "2X gender criteria",
   "Reporting",
   "Other",
-];
+] as const;
 export const FI_TYPES = ["Microfinance institution", "SME lender", "Bank", "Leasing company", "Agri lender", "Fintech lender", "Other"];
-export const CATEGORIES = ["FI-1 (high risk)", "FI-2 (medium risk)", "FI-3 (low risk)"];
+export const CATEGORIES = ["FI-1 (high risk)", "FI-2 (medium risk)", "FI-3 (low risk)"] as const;
 
 export type Profile = {
   id: string;
@@ -84,5 +84,61 @@ export type Message = {
   item_id: string;
   role: "fund" | "investee";
   body: string;
+  created_at: string;
+};
+
+export type Gap = {
+  ref: string;
+  area: string;
+  severity: "High" | "Medium" | "Low";
+  title: string;
+  finding: string;
+  source: string;
+};
+
+export type DraftAction = {
+  action: string;
+  standard: string;
+  deliverable: string;
+  priority: "High" | "Medium" | "Low";
+  due_in_months: number;
+  gap_refs: string[];
+};
+
+export type AssessmentResult = {
+  company_summary: string;
+  risk_category: string;
+  risk_rationale: string;
+  documents: { file: string; summary: string }[];
+  strengths: string[];
+  red_flags: string[];
+  gaps: Gap[];
+  esap: DraftAction[];
+  missing_information: string[];
+  analysed_at: string;
+  files: string[];
+};
+
+export type Assessment = {
+  id: string;
+  fund_id: string;
+  company: string;
+  country: string;
+  fi_type: string;
+  status: "Draft" | "Analysing" | "Ready" | "Failed" | "Converted";
+  result: AssessmentResult | null;
+  error: string | null;
+  started_at: string | null;
+  investee_id: string | null;
+  created_at: string;
+};
+
+export type AssessmentFile = {
+  id: string;
+  assessment_id: string;
+  file_path: string;
+  file_name: string;
+  size_bytes: number;
+  mime: string;
   created_at: string;
 };

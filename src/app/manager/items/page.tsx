@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { StatusChip, TopBar } from "@/components/ui";
+import { DeadlineChip, StatusChip, TopBar } from "@/components/ui";
 import { requireRole } from "@/lib/session";
 import { STATUSES } from "@/lib/types";
-import { fmtDate, isLate } from "@/lib/util";
+import { BUCKETS, bucket, fmtDate, isLate } from "@/lib/util";
 import { loadFund } from "../data";
 
-export default async function Items({ searchParams }: { searchParams: Promise<{ investee?: string; status?: string; q?: string }> }) {
+export default async function Items({ searchParams }: { searchParams: Promise<{ investee?: string; status?: string; q?: string; due?: string }> }) {
   await requireRole("manager");
   const sp = await searchParams;
   const { investees, items, evByItem } = await loadFund();
@@ -14,6 +14,7 @@ export default async function Items({ searchParams }: { searchParams: Promise<{ 
   const list = items.filter(
     (i) =>
       (!sp.investee || i.investee_id === sp.investee) &&
+      (!sp.due || bucket(i) === sp.due) &&
       (!sp.status || (sp.status === "late" ? isLate(i) : i.status === sp.status)) &&
       (!q || [i.ref, i.action, i.standard, i.deliverable].join(" ").toLowerCase().includes(q)),
   );
@@ -32,11 +33,15 @@ export default async function Items({ searchParams }: { searchParams: Promise<{ 
             <option value="">All statuses</option><option value="late">Overdue</option>
             {STATUSES.map((s) => <option key={s}>{s}</option>)}
           </select>
+          <select name="due" defaultValue={sp.due ?? ""} aria-label="Deadline" style={{ width: "auto" }}>
+            <option value="">All deadlines</option>
+            {BUCKETS.map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
+          </select>
           <button>Filter</button>
           <Link className="btn pri" href="/manager/investees#add-item">Add ESAP item</Link>
         </form>
         <table className="stack">
-          <thead><tr><th>Ref</th><th>Action</th><th>Standard</th><th>Due</th><th>Status</th><th>Files</th></tr></thead>
+          <thead><tr><th>Ref</th><th>Action</th><th>Standard</th><th>Due</th><th>Deadline</th><th>Status</th><th>Files</th></tr></thead>
           <tbody>
             {list.map((i) => (
               <tr key={i.id}>
@@ -44,6 +49,7 @@ export default async function Items({ searchParams }: { searchParams: Promise<{ 
                 <td><Link href={`/manager/items/${i.id}`}>{i.action}</Link></td>
                 <td className="small">{/^PS\d/.test(i.standard) ? i.standard.split(" ")[0] : i.standard}</td>
                 <td className={`small ${isLate(i) ? "late" : ""}`}>{fmtDate(i.due_date)}</td>
+                <td><DeadlineChip item={i} /></td>
                 <td><StatusChip item={i} /></td>
                 <td className="small">{evByItem[i.id]?.length || ""}</td>
               </tr>

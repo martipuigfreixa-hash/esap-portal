@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AiChip, Legend, ProgressBar, TopBar } from "@/components/ui";
 import { Refresher } from "@/components/Refresher";
 import { requireRole } from "@/lib/session";
-import { fmtTime, inDays, isLate, waiting } from "@/lib/util";
+import { BUCKETS, bucket, fmtTime, inDays, isLate, waiting } from "@/lib/util";
 import { loadFund } from "./data";
 import { ReminderButton } from "./ReminderButton";
 import { loadDemoData } from "./actions";
@@ -11,7 +11,6 @@ export default async function Manager() {
   await requireRole("manager");
   const { investees, items, evByItem, lastFollowup, pending } = await loadFund();
   const inbox = items.filter((i) => i.status === "Submitted").sort((a, b) => (a.submitted_at ?? "").localeCompare(b.submitted_at ?? ""));
-  const late = items.filter(isLate).length;
   const acc = items.filter((i) => i.status === "Accepted").length;
   const soon = inDays(30);
   const invName = Object.fromEntries(investees.map((v) => [v.id, v.name]));
@@ -36,10 +35,20 @@ export default async function Manager() {
       <section className="band"><div className="wrap">
         <div className="kpis">
           <div className={`kpi ${inbox.length ? "hot" : ""}`}><b>{inbox.length}</b><span>submissions to review</span></div>
-          <div className={`kpi ${late ? "alert" : ""}`}><b>{late}</b><span>items overdue</span></div>
+          <div className="kpi"><b>{items.length}</b><span>ESAP actions in total</span></div>
           <div className="kpi"><b>{items.length ? Math.round((acc / items.length) * 100) + "%" : "–"}</b><span>of items accepted</span></div>
           <div className="kpi"><b>{investees.length}</b><span>investees</span></div>
         </div>
+        <h2>Open actions by deadline</h2>
+        <p className="dl-head"><span><b>{items.length}</b> actions</span><span><b>{acc}</b> completed</span><span><b>{items.length - acc}</b> ongoing or not started</span></p>
+        <div className="dl">
+          {BUCKETS.map((b) => (
+            <Link key={b.key} className={b.key === "over" ? "over" : b.key === "1m" ? "m1" : b.key === "3m" ? "m3" : "later"} href={`/manager/items?due=${b.key}`}>
+              <b>{items.filter((i) => bucket(i) === b.key).length}</b><span>{b.label}</span>
+            </Link>
+          ))}
+        </div>
+        <h2 style={{ marginTop: 28 }}>Progress per investee</h2>
         <div className="bars">
           {investees.map((v) => (
             <ProgressBar key={v.id} name={v.name} sub={`${v.country} · ${v.category}`} items={items.filter((i) => i.investee_id === v.id)} href={`/manager/items?investee=${v.id}`} />

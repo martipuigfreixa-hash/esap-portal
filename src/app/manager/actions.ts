@@ -157,13 +157,24 @@ export async function logFollowup(investeeId: string, body: string) {
   done();
 }
 
+/** Loads (or reloads) the three demo investees. Earlier demo copies are removed first, so it never duplicates. */
 export async function loadDemoData() {
   const { profile, supabase } = await ctx();
+  const names = DEMO.flatMap((d) => [d.investee.name, `${d.investee.name} (demo)`]);
+  const { data: old } = await supabase.from("investees").select("id").eq("fund_id", profile.fund_id).in("name", names);
+  const oldIds = (old ?? []).map((o) => o.id);
+  if (oldIds.length) {
+    const { data: files } = await supabase.from("evidence").select("file_path").in("investee_id", oldIds);
+    if (files?.length) await supabase.storage.from("evidence").remove(files.map((f) => f.file_path));
+    const { error } = await supabase.from("investees").delete().in("id", oldIds);
+    if (error) throw new Error(error.message);
+  }
   for (const d of DEMO) {
     const { data: inv, error } = await supabase.from("investees").insert({ fund_id: profile.fund_id, ...d.investee }).select().single();
     if (error) throw new Error(error.message);
-    const rows = d.items.map((it, n) => ({
-      fund_id: profile.fund_id, investee_id: inv.id, ref: `ESAP-${String(n + 1).padStart(2, "0")}`, ...it,
+    const rows = d.items.map(({ due, ...it }, n) => ({
+      fund_id: profile.fund_id, investee_id: inv.id, ref: `ESAP-${String(n + 1).padStart(2, "0")}`, ...it, due_date: inDays(due),
+      closed_at: it.status === "Accepted" ? new Date().toISOString() : null,
     }));
     const { error: e2 } = await supabase.from("esap_items").insert(rows);
     if (e2) throw new Error(e2.message);

@@ -50,9 +50,10 @@ export default async function Investees() {
             );
           })}
         </div>
-        {!investees.length && (
-          <form action={loadDemoData}><p className="sub">No investees yet.</p><button>Load three invented demo investees</button></form>
-        )}
+        <form action={loadDemoData} style={{ marginTop: 16 }}>
+          {!investees.length && <p className="sub">No investees yet.</p>}
+          <button>{investees.length ? "Reset the three demo investees" : "Load three invented demo investees"}</button>
+        </form>
       </div></section>
 
       <section className="band"><div className="wrap split">

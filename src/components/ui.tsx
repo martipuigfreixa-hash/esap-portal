@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Logo } from "./Logo";
 import { isOwner } from "@/lib/owner";
 import type { Item } from "@/lib/types";
-import { evidenceSig, isLate } from "@/lib/util";
+import { BUCKETS, bucket, evidenceSig, isLate } from "@/lib/util";
 
 export async function TopBar({ role, name }: { role: "manager" | "investee"; name?: string }) {
   const owner = role === "manager" && (await isOwner());
@@ -14,6 +14,7 @@ export async function TopBar({ role, name }: { role: "manager" | "investee"; nam
           {role === "manager" ? (
             <>
               <Link href="/manager">Review</Link>
+              <Link href="/manager/assessments">Assessments</Link>
               <Link href="/manager/items">All items</Link>
               <Link href="/manager/investees">Investees and access</Link>
               {owner && <Link href="/manager/demo-requests">Demo requests</Link>}
@@ -30,7 +31,7 @@ export async function TopBar({ role, name }: { role: "manager" | "investee"; nam
 
 export function StatusChip({ item }: { item: Pick<Item, "status" | "due_date"> }) {
   if (isLate(item)) return <span className="chip fail">Overdue · {item.status}</span>;
-  const k = { Accepted: "acc", Submitted: "sub", "Changes requested": "chg", "Not accomplished": "fail", Open: "" }[item.status];
+  const k = { Accepted: "acc", Submitted: "sub", "Changes requested": "chg", "Not accomplished": "fail", Open: "open" }[item.status];
   return <span className={`chip ${k}`}>{item.status}</span>;
 }
 
@@ -69,10 +70,16 @@ export function Legend() {
   return (
     <div className="legend">
       <span style={{ ["--c" as string]: "var(--s-acc)" }}>Accepted</span>
-      <span style={{ ["--c" as string]: "var(--s-sub)" }}>Submitted, awaiting review</span>
+      <span style={{ ["--c" as string]: "var(--s-sub)" }}>Under review</span>
       <span style={{ ["--c" as string]: "var(--s-chg)" }}>Changes requested</span>
       <span style={{ ["--c" as string]: "var(--s-open)" }}>Open</span>
       <span style={{ ["--c" as string]: "var(--s-fail)" }}>Overdue or not accomplished</span>
     </div>
   );
+}
+
+export function DeadlineChip({ item }: { item: Pick<Item, "status" | "due_date"> }) {
+  const b = bucket(item);
+  if (!b) return <span className="chip acc">Completed</span>;
+  return <span className={`chip d-${b}`}>{BUCKETS.find((x) => x.key === b)?.short}</span>;
 }
