@@ -28,7 +28,7 @@ export default async function Portal() {
     <>
       <TopBar role="investee" name={profile.email} />
       <header className="hero"><div className="wrap">
-        <h1>{inv?.name} · ESAP portal</h1>
+        <h1>{inv?.name} · ESAP</h1>
         <p className="lede">Upload the evidence for each action in your environmental and social action plan. The fund’s E&amp;S team reviews it and replies here.</p>
       </div></header>
       <section className="band"><div className="wrap">

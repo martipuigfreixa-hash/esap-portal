@@ -1,4 +1,4 @@
-# ESAP portal
+# Esapia (ESAP portal)
 
 A web platform for impact debt funds to track Environmental and Social Action Plans (ESAPs) with their investees.
 

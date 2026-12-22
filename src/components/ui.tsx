@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "./Logo";
 import type { Item } from "@/lib/types";
 import { evidenceSig, isLate } from "@/lib/util";
 
@@ -6,7 +7,7 @@ export function TopBar({ role, name }: { role: "manager" | "investee"; name?: st
   return (
     <div className="top">
       <div className="wrap">
-        <Link className="brand" href="/">ESAP portal</Link>
+        <Link className="brand" href="/" aria-label="Home"><Logo light size={34} /></Link>
         <nav>
           {role === "manager" ? (
             <>

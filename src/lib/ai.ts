@@ -134,7 +134,7 @@ export async function draftReminder(inv: Investee, items: Item[], lastFeedback: 
         role: "user",
         content: `Write a short follow-up email from the E&S team of an impact debt fund to its investee ${inv.name} (${inv.fi_type}, ${inv.country}) about these Environmental and Social Action Plan items. Today is ${today()}.
 ${list}
-Be warm but clear. List each item with what to send and by when, overdue items first, and invite them to upload the evidence in the ESAP portal. Plain text, under 220 words, first line "Subject: ...", sign off as "E&S team". No placeholders in brackets.`,
+Be warm but clear. List each item with what to send and by when, overdue items first, and invite them to upload the evidence in the Esapia portal. Plain text, under 220 words, first line "Subject: ...", sign off as "E&S team". No placeholders in brackets.`,
       },
     ],
   });

@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { createAdminClient, createClient } from "./supabase/server";
 import type { Profile } from "./types";
 
@@ -7,11 +8,13 @@ import type { Profile } from "./types";
  * Returns the signed-in person's profile. On first sign-in it either
  * accepts a pending invite, or (for OWNER_EMAIL only, when no fund exists yet) creates the fund.
  */
-export async function getProfile(): Promise<{ profile: Profile | null; email: string; problem?: string }> {
+export const getProfile = cache(async function getProfile(): Promise<{ profile: Profile | null; email: string; problem?: string }> {
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) redirect("/login");
-  const email = (auth.user.email ?? "").toLowerCase();
+  const { data: claimData } = await supabase.auth.getClaims();
+  const claims = claimData?.claims;
+  if (!claims?.sub) redirect("/login");
+  const auth = { user: { id: claims.sub as string, email: String(claims.email ?? "") } };
+  const email = auth.user.email.toLowerCase();
 
   const { data: existing } = await supabase.from("profiles").select("*").eq("id", auth.user.id).maybeSingle();
   if (existing) return { profile: existing as Profile, email };
@@ -62,7 +65,7 @@ export async function getProfile(): Promise<{ profile: Profile | null; email: st
     }
   }
   return { profile: null, email };
-}
+});
 
 export async function requireRole(role: "manager" | "investee") {
   const { profile } = await getProfile();
