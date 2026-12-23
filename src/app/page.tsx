@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DemoForm } from "@/components/DemoForm";
 import { Logo } from "@/components/Logo";
+import { PromoVideo } from "@/components/PromoVideo";
 import { BRAND } from "@/lib/brand";
 import { createClient } from "@/lib/supabase/server";
 import { isConfigured } from "@/lib/supabase/env";
@@ -64,9 +65,15 @@ export default async function Home() {
           <p className="eyebrow">AI-driven E&amp;S action plan management</p>
           <h1>Close environmental and social action plans faster, with every investee.</h1>
           <p className="lede">{BRAND} gives impact debt funds one place to agree ESAP items, collect evidence from investees and review it with AI, so your E&amp;S team spends its time on judgement, not on chasing documents.</p>
-          <div className="btns"><a className="btn pri" href="#demo">Book a demo</a><a className="btn" href="#how">See how it works</a></div>
+          <div className="btns"><a className="btn pri" href="#demo">Book a demo</a><a className="btn" href="#video">Watch the video</a></div>
         </div>
         <Preview />
+      </div></section>
+
+      <section className="site-sec alt" id="video"><div className="wrap">
+        <h2>See {BRAND} in 50 seconds</h2>
+        <PromoVideo brand={BRAND} />
+        <p className="muted" style={{ marginTop: 12 }}>Illustrative data. Turn your sound on.</p>
       </div></section>
 
       <section className="site-sec" id="how"><div className="wrap">
