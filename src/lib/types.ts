@@ -117,6 +117,28 @@ export type AssessmentResult = {
   missing_information: string[];
   analysed_at: string;
   files: string[];
+  /** The E&S manager's reviewed version. When present it replaces the AI draft. */
+  manager?: ManagerReview;
+};
+
+export type ManagerAction = {
+  action: string;
+  standard: string;
+  deliverable: string;
+  priority: "High" | "Medium" | "Low";
+  due_date: string;
+  include: boolean;
+  gap_refs: string[];
+  source: "ai" | "manager";
+  edited: boolean;
+};
+
+export type ManagerReview = {
+  risk_category: string;
+  note: string;
+  esap: ManagerAction[];
+  saved_at: string;
+  saved_by: string;
 };
 
 export type Assessment = {

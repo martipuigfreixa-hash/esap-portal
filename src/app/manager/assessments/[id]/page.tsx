@@ -5,16 +5,18 @@ import { Refresher } from "@/components/Refresher";
 import { TopBar } from "@/components/ui";
 import { requireRole } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import type { Assessment, AssessmentFile } from "@/lib/types";
-import { fmtTime, kb } from "@/lib/util";
-import { convertToEsap, deleteAssessment, removeDataRoomFile, runAnalysis } from "../actions";
+import { CATEGORIES, STANDARDS, type Assessment, type AssessmentFile, type ManagerAction } from "@/lib/types";
+import { draftActions } from "@/lib/review";
+import { fmtDate, fmtTime, kb } from "@/lib/util";
+import { convertToEsap, deleteAssessment, removeDataRoomFile, runAnalysis, saveReview } from "../actions";
 
 const short = (std: string) => (/^PS\d/.test(std) ? std.split(" ")[0] : std);
 const sev = (l: string) => `chip sev-${l.toLowerCase()}`;
 
-export default async function AssessmentPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AssessmentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; empty?: string }> }) {
   const profile = await requireRole("manager");
   const { id } = await params;
+  const sp = await searchParams;
   const supabase = await createClient();
   const { data: a } = await supabase.from("assessments").select("*").eq("id", id).single<Assessment>();
   if (!a) notFound();
@@ -26,6 +28,10 @@ export default async function AssessmentPage({ params }: { params: Promise<{ id:
   const analysing = a.status === "Analysing";
   const stuck = analysing && a.started_at && Date.now() - new Date(a.started_at).getTime() > 6 * 60 * 1000;
   const count = (l: string) => r?.gaps.filter((g) => g.severity === l).length ?? 0;
+  const mgr = r?.manager;
+  const category = mgr?.risk_category || r?.risk_category || "";
+  const actions: ManagerAction[] = mgr?.esap ?? (r ? draftActions(a) : []);
+  const locked = a.status === "Converted";
 
   return (
     <>
@@ -40,12 +46,13 @@ export default async function AssessmentPage({ params }: { params: Promise<{ id:
       {r && (
         <section className="band"><div className="wrap">
           <div className="summary">
-            <div className={`risk ${r.risk_category.startsWith("FI-1") ? "hi" : r.risk_category.startsWith("FI-2") ? "md" : "lo"}`}>
-              <span>E&amp;S risk category</span><b>{r.risk_category}</b>
+            <div className={`risk ${category.startsWith("FI-1") ? "hi" : category.startsWith("FI-2") ? "md" : "lo"}`}>
+              <span>E&amp;S risk category{mgr ? " · your decision" : " · AI suggestion"}</span><b>{category}</b>
+              {mgr && mgr.risk_category !== r.risk_category && <span className="small">Claude suggested {r.risk_category}</span>}
             </div>
             <div className="kpi"><b>{r.files.length}</b><span>documents read</span></div>
             <div className="kpi"><b>{r.gaps.length}</b><span>gaps found: {count("High")} high, {count("Medium")} medium, {count("Low")} low</span></div>
-            <div className="kpi"><b>{r.esap.length}</b><span>ESAP actions drafted</span></div>
+            <div className="kpi"><b>{actions.filter((x) => x.include).length}</b><span>ESAP actions {mgr ? "in your version" : "drafted"}</span></div>
           </div>
           <div className="split" style={{ marginTop: 20 }}>
             <div>
@@ -84,31 +91,76 @@ export default async function AssessmentPage({ params }: { params: Promise<{ id:
       )}
 
       {r && (
-        <section className="band"><div className="wrap">
-          <h2>Draft ESAP</h2>
-          {a.status === "Converted" ? (
+        <section className="band" id="esap"><div className="wrap">
+          <h2>Your review and ESAP</h2>
+          {locked ? (
             <p className="sub">This ESAP is live. <Link href={`/manager/items?investee=${a.investee_id}`}>Open the investee&apos;s ESAP items</Link>.</p>
           ) : (
-            <p className="sub">Untick any action you don&apos;t want. Creating the ESAP adds {a.company} as an investee with these items and deadlines, ready to invite them to the portal. You can edit each item afterwards.</p>
+            <p className="sub">Claude&apos;s analysis is a first draft. Confirm or change the risk category, rewrite any action, set exact deadlines, add your own actions and untick the ones you don&apos;t want. Save as often as you like; nothing goes to the investee until you create the ESAP.</p>
           )}
-          <form action={convertToEsap}>
+          {sp.saved && !locked && <p className="ok" role="status">Your changes are saved{mgr ? ` (${fmtTime(mgr.saved_at)})` : ""}.</p>}
+          {sp.empty && <p className="err">Tick at least one action to create the ESAP.</p>}
+          <form action={saveReview}>
             <input type="hidden" name="id" value={a.id} />
-            <table className="stack esap">
-              <thead><tr><th></th><th>Action and evidence that closes it</th><th>Standard</th><th>Priority</th><th>Due in</th><th>Closes</th></tr></thead>
-              <tbody>
-                {r.esap.map((x, n) => (
-                  <tr key={n}>
-                    <td><input type="checkbox" name={`pick_${n}`} defaultChecked aria-label={`Include action ${n + 1}`} disabled={a.status === "Converted"} /></td>
-                    <td><b>{x.action}</b><br /><span className="small muted">Evidence: {x.deliverable}</span></td>
-                    <td className="small">{short(x.standard)}</td>
-                    <td><span className={sev(x.priority)}>{x.priority}</span></td>
-                    <td className="small">{x.due_in_months} months</td>
-                    <td className="small">{x.gap_refs.join(", ")}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {a.status !== "Converted" && <div className="btns"><button className="pri">Create investee and ESAP</button></div>}
+            <input type="hidden" name="rows" value={actions.length + 1} />
+            <fieldset className="decision" disabled={locked}>
+              <legend>Risk category</legend>
+              <div className="grid2">
+                <div>
+                  <label htmlFor="cat">Your decision (Claude suggested {r.risk_category})</label>
+                  <select id="cat" name="risk_category" defaultValue={category}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
+                </div>
+                <div>
+                  <label htmlFor="note">Reason or note for the file (optional)</label>
+                  <textarea id="note" name="note" defaultValue={mgr?.note ?? ""} placeholder="For example: agri exposure in the Amazon justifies FI-1" style={{ minHeight: 44 }} />
+                </div>
+              </div>
+            </fieldset>
+
+            <div className="acts">
+              {actions.map((x, n) => (
+                <fieldset className={`act ${x.include ? "" : "off"}`} key={n} disabled={locked}>
+                  <div className="row">
+                    <label className="inc"><input type="checkbox" name={`pick_${n}`} defaultChecked={x.include} /> Include in the ESAP · action {n + 1}</label>
+                    <span className="small muted">
+                      {x.source === "manager" ? "Added by you" : x.edited ? "Drafted by Claude, edited by you" : "Drafted by Claude"}
+                      {x.gap_refs.length ? ` · closes ${x.gap_refs.join(", ")}` : ""}
+                    </span>
+                  </div>
+                  <label htmlFor={`a${n}`}>Action</label>
+                  <textarea id={`a${n}`} name={`action_${n}`} defaultValue={x.action} rows={2} style={{ minHeight: 60 }} />
+                  <label htmlFor={`d${n}`}>Evidence that closes it</label>
+                  <textarea id={`d${n}`} name={`deliverable_${n}`} defaultValue={x.deliverable} rows={2} style={{ minHeight: 60 }} />
+                  <div className="act-grid">
+                    <div><label htmlFor={`s${n}`}>Standard</label><select id={`s${n}`} name={`standard_${n}`} defaultValue={x.standard}>{STANDARDS.map((o) => <option key={o}>{o}</option>)}</select></div>
+                    <div><label htmlFor={`p${n}`}>Priority</label><select id={`p${n}`} name={`priority_${n}`} defaultValue={x.priority}>{["High", "Medium", "Low"].map((o) => <option key={o}>{o}</option>)}</select></div>
+                    <div><label htmlFor={`u${n}`}>Deadline</label><input id={`u${n}`} type="date" name={`due_${n}`} defaultValue={x.due_date} /></div>
+                  </div>
+                  {locked && <p className="small muted">Due {fmtDate(x.due_date)}</p>}
+                </fieldset>
+              ))}
+              {!locked && (
+                <details className="act add">
+                  <summary>+ Add your own action</summary>
+                  <input type="hidden" name={`pick_${actions.length}`} value="on" />
+                  <label htmlFor="a-new">Action</label>
+                  <textarea id="a-new" name={`action_${actions.length}`} rows={2} style={{ minHeight: 60 }} placeholder="Leave empty if you don't need a new action" />
+                  <label htmlFor="d-new">Evidence that closes it</label>
+                  <textarea id="d-new" name={`deliverable_${actions.length}`} rows={2} style={{ minHeight: 60 }} />
+                  <div className="act-grid">
+                    <div><label htmlFor="s-new">Standard</label><select id="s-new" name={`standard_${actions.length}`} defaultValue="PS1 Assessment and management of E&S risks">{STANDARDS.map((o) => <option key={o}>{o}</option>)}</select></div>
+                    <div><label htmlFor="p-new">Priority</label><select id="p-new" name={`priority_${actions.length}`} defaultValue="Medium">{["High", "Medium", "Low"].map((o) => <option key={o}>{o}</option>)}</select></div>
+                    <div><label htmlFor="u-new">Deadline</label><input id="u-new" type="date" name={`due_${actions.length}`} /></div>
+                  </div>
+                </details>
+              )}
+            </div>
+            {!locked && (
+              <div className="btns sticky-actions">
+                <button>Save draft</button>
+                <button className="pri" formAction={convertToEsap}>Create investee and ESAP</button>
+              </div>
+            )}
           </form>
         </div></section>
       )}

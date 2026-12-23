@@ -215,3 +215,18 @@ table.esap input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color
 .guide summary{font-size:16px;color:var(--green-d)}
 .tour{margin:12px 0 0;padding-inline-start:22px;display:grid;gap:10px;max-width:90ch}
 button.link{display:inline;min-height:0;padding:0;border:0;background:none;color:var(--green);text-decoration:underline;font-weight:600;font-size:inherit;cursor:pointer}
+
+/* manager review of the AI draft */
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.decision{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:16px}
+.decision legend{font-family:var(--font-head);font-weight:700;color:var(--green-d);padding:0 6px;font-size:18px}
+.acts{display:grid;gap:12px}
+.act{background:var(--card);border:1px solid var(--line);border-inline-start:4px solid var(--green);border-radius:12px;padding:12px 16px}
+.act.off{opacity:.6;border-inline-start-color:var(--line)}
+.act.add{border-style:dashed;border-inline-start:1px dashed var(--line)}
+.act.add summary{font-weight:600;font-size:15px}
+.act label.inc{display:flex;gap:8px;align-items:center;margin:0;color:var(--ink);font-weight:600}
+.act label.inc input{width:20px;height:20px;min-height:0;accent-color:var(--green)}
+.act-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+@media(max-width:700px){.act-grid{grid-template-columns:minmax(0,1fr)}}
+.sticky-actions{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line);margin-top:16px;z-index:2}

@@ -6,7 +6,8 @@ import { after } from "next/server";
 import { analyseAssessment } from "@/lib/assess";
 import { requireRole } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import type { Assessment } from "@/lib/types";
+import { CATEGORIES, STANDARDS, type Assessment, type ManagerAction, type ManagerReview } from "@/lib/types";
+import { draftActions } from "@/lib/review";
 import { inDays } from "@/lib/util";
 import { fetchSamplePdf, SAMPLE } from "./sample";
 
@@ -90,26 +91,80 @@ export async function deleteAssessment(f: FormData) {
   redirect("/manager/assessments");
 }
 
-/** Turns the selected draft ESAP actions into a live investee with its ESAP items. */
-export async function convertToEsap(f: FormData) {
+const LEVELS = ["High", "Medium", "Low"] as const;
+const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+/** Reads the review form: risk category, note and every action row, including new ones. */
+async function readReview(f: FormData, a: Assessment, email: string): Promise<ManagerReview> {
+  const base = a.result?.manager?.esap ?? draftActions(a);
+  const rows = Number(s(f, "rows")) || 0;
+  const esap: ManagerAction[] = [];
+  for (let n = 0; n < rows; n++) {
+    const action = s(f, `action_${n}`);
+    if (!action) continue;
+    const prev = base[n];
+    const std = s(f, `standard_${n}`), pr = s(f, `priority_${n}`), due = s(f, `due_${n}`);
+    const row: ManagerAction = {
+      action: action.slice(0, 600),
+      deliverable: s(f, `deliverable_${n}`).slice(0, 1000),
+      standard: (STANDARDS as readonly string[]).includes(std) ? std : "Other",
+      priority: (LEVELS as readonly string[]).includes(pr) ? (pr as ManagerAction["priority"]) : "Medium",
+      due_date: isDate(due) ? due : inDays(180),
+      include: f.get(`pick_${n}`) === "on",
+      gap_refs: prev?.gap_refs ?? [],
+      source: prev?.source ?? "manager",
+      edited: false,
+    };
+    row.edited = row.source === "manager" || !prev || ["action", "deliverable", "standard", "priority", "due_date"].some(
+      (k) => row[k as keyof ManagerAction] !== prev[k as keyof ManagerAction]) || !!prev.edited;
+    esap.push(row);
+  }
+  const cat = s(f, "risk_category");
+  return {
+    risk_category: (CATEGORIES as readonly string[]).includes(cat) ? cat : (a.result?.risk_category ?? ""),
+    note: s(f, "note").slice(0, 2000),
+    esap,
+    saved_at: new Date().toISOString(),
+    saved_by: email,
+  };
+}
+
+async function saveReviewFrom(f: FormData) {
   const { profile, supabase } = await ctx();
   const id = s(f, "id");
   const { data: a } = await supabase.from("assessments").select("*").eq("id", id).single<Assessment>();
-  if (!a?.result) return;
-  const picked = a.result.esap.filter((_, n) => f.get(`pick_${n}`) === "on");
-  if (!picked.length) return;
+  if (!a?.result || a.status === "Converted") return null;
+  const manager = await readReview(f, a, profile.email);
+  const result = { ...a.result, manager };
+  const { error } = await supabase.from("assessments").update({ result, updated_at: new Date().toISOString() }).eq("id", id);
+  if (error) throw new Error(error.message);
+  return { a: { ...a, result }, manager, profile, supabase };
+}
+
+export async function saveReview(f: FormData) {
+  await saveReviewFrom(f);
+  revalidatePath(`/manager/assessments/${s(f, "id")}`);
+  redirect(`/manager/assessments/${s(f, "id")}?saved=1#esap`);
+}
+
+/** Saves the manager's version, then turns the included actions into a live investee with its ESAP items. */
+export async function convertToEsap(f: FormData) {
+  const r = await saveReviewFrom(f);
+  if (!r) return;
+  const { a, manager, profile, supabase } = r;
+  const picked = manager.esap.filter((x) => x.include);
+  if (!picked.length) redirect(`/manager/assessments/${a.id}?empty=1#esap`);
   const { data: inv, error } = await supabase.from("investees")
-    .insert({ fund_id: profile.fund_id, name: a.company, country: a.country, fi_type: a.fi_type, category: a.result.risk_category })
+    .insert({ fund_id: profile.fund_id, name: a.company, country: a.country, fi_type: a.fi_type, category: manager.risk_category })
     .select("id").single();
   if (error) throw new Error(error.message);
   const rows = picked.map((x, n) => ({
     fund_id: profile.fund_id, investee_id: inv.id, ref: `ESAP-${String(n + 1).padStart(2, "0")}`,
-    action: x.action, standard: x.standard, deliverable: x.deliverable, priority: x.priority,
-    due_date: inDays(Math.max(1, Math.round(x.due_in_months * 30.4))), status: "Open",
+    action: x.action, standard: x.standard, deliverable: x.deliverable, priority: x.priority, due_date: x.due_date, status: "Open",
   }));
   const { error: e2 } = await supabase.from("esap_items").insert(rows);
   if (e2) throw new Error(e2.message);
-  await supabase.from("assessments").update({ status: "Converted", investee_id: inv.id, updated_at: new Date().toISOString() }).eq("id", id);
+  await supabase.from("assessments").update({ status: "Converted", investee_id: inv.id, updated_at: new Date().toISOString() }).eq("id", a.id);
   for (const p of ["/manager", "/manager/items", "/manager/investees", "/manager/assessments"]) revalidatePath(p);
   redirect(`/manager/items?investee=${inv.id}`);
 }
