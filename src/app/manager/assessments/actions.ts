@@ -8,7 +8,7 @@ import { requireRole } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import type { Assessment } from "@/lib/types";
 import { inDays } from "@/lib/util";
-import { SAMPLE } from "./sample";
+import { fetchSamplePdf, SAMPLE } from "./sample";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -39,9 +39,7 @@ export async function createSampleAssessment() {
   if (error) throw new Error(error.message);
   const rows = [];
   for (const name of SAMPLE.files) {
-    const res = await fetch(`${origin}/sample-data-room/${name}`, { cache: "no-store" });
-    if (!res.ok) throw new Error(`Could not load the sample file ${name}.`);
-    const buf = await res.arrayBuffer();
+    const buf = await fetchSamplePdf(`${origin}/sample-data-room/${name}`);
     const path = `${profile.fund_id}/assessments/${a.id}/${crypto.randomUUID()}-${name}`;
     const up = await supabase.storage.from("evidence").upload(path, buf, { contentType: "application/pdf" });
     if (up.error) throw new Error(up.error.message);

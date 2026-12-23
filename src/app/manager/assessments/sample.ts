@@ -14,3 +14,11 @@ export const SAMPLE = {
     "08_Annual_report_2025_social_performance.pdf",
   ],
 };
+
+/** Fetches one of the sample PDFs shipped with the website and checks it really is a PDF. */
+export async function fetchSamplePdf(url: string) {
+  const res = await fetch(url, { cache: "no-store", redirect: "manual" });
+  const buf = res.ok ? await res.arrayBuffer() : new ArrayBuffer(0);
+  if (new TextDecoder().decode(buf.slice(0, 4)) !== "%PDF") throw new Error(`Could not load the sample file ${url.split("/").pop()}.`);
+  return buf;
+}

@@ -1,7 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { DEMO } from "@/app/manager/demo";
-import { SAMPLE } from "@/app/manager/assessments/sample";
+import { fetchSamplePdf, SAMPLE } from "@/app/manager/assessments/sample";
 import { reviewItem } from "./ai";
 import { createAdminClient, createClient } from "./supabase/server";
 import { inDays } from "./util";
@@ -34,11 +34,7 @@ export async function cleanupSandboxes(admin: Admin) {
   await admin.from("funds").delete().in("id", ids);
 }
 
-async function fetchPdf(origin: string, path: string) {
-  const res = await fetch(`${origin}${path}`, { cache: "no-store" });
-  if (!res.ok) throw new Error(`Could not load ${path}`);
-  return res.arrayBuffer();
-}
+const fetchPdf = (origin: string, path: string) => fetchSamplePdf(`${origin}${path}`);
 
 async function newUser(admin: Admin, email: string) {
   const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true });
