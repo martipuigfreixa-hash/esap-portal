@@ -18,7 +18,7 @@ export function Logo({ light = false, size = 32 }: { light?: boolean; size?: num
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
       <LogoMark size={size} light={light} />
-      <span style={{ fontFamily: "var(--font-head)", fontWeight: 700, fontSize: size * 0.62, letterSpacing: "-0.01em" }}>{BRAND}</span>
+      <span style={{ fontFamily: "var(--font-head)", fontWeight: 700, fontSize: size * 0.62, letterSpacing: "-0.01em", color: light ? "#f6f1e6" : "var(--green-d)" }}>{BRAND}</span>
     </span>
   );
 }

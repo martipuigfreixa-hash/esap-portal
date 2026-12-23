@@ -52,10 +52,10 @@ export default async function Home() {
     <div className="site">
       <header className="site-nav"><div className="wrap">
         <Link href="/" aria-label={BRAND}><Logo size={34} /></Link>
-        <nav><a href="#how">How it works</a><a href="#features">Features</a><a href="#security">Security</a></nav>
+        <nav><a href="#how">How it works</a><a href="#features">Features</a><a href="#security">Security</a><a href="#demo">Book a demo</a></nav>
         <div className="row" style={{ gap: 8 }}>
           {signedIn ? <Link className="btn" href="/app">Open {BRAND}</Link> : <Link className="btn" href="/login">Sign in</Link>}
-          <a className="btn pri" href="#demo">Book a demo</a>
+          <Link className="btn pri" href="/demo">Try the live demo</Link>
         </div>
       </div></header>
 
@@ -64,7 +64,8 @@ export default async function Home() {
           <p className="eyebrow">AI-driven E&amp;S action plan management</p>
           <h1>Close environmental and social action plans faster, with every investee.</h1>
           <p className="lede">{BRAND} gives impact debt funds one place to agree ESAP items, collect evidence from investees and review it with AI, so your E&amp;S team spends its time on judgement, not on chasing documents.</p>
-          <div className="btns"><a className="btn pri" href="#demo">Book a demo</a><a className="btn" href="#how">See how it works</a></div>
+          <div className="btns"><Link className="btn pri" href="/demo">Try the live demo</Link><a className="btn" href="#demo">Book a demo</a></div>
+          <p className="small muted" style={{ marginTop: 10 }}>No sign-up. Your own sandbox with fictitious data, ready in seconds.</p>
         </div>
         <Preview />
       </div></section>

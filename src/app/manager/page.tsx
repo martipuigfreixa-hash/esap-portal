@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { AiChip, Legend, ProgressBar, TopBar } from "@/components/ui";
+import { AiChip, isDemo, Legend, ProgressBar, TopBar } from "@/components/ui";
+import { DemoGuide } from "@/components/DemoGuide";
 import { Refresher } from "@/components/Refresher";
 import { requireRole } from "@/lib/session";
 import { BUCKETS, bucket, fmtTime, inDays, isLate, waiting } from "@/lib/util";
@@ -23,6 +24,8 @@ export default async function Manager() {
         <h1>ESAP review</h1>
         <p className="lede">Investees upload evidence for each action plan item. Claude pre-screens every submission and suggests whether to accept it or ask for changes. You confirm.</p>
       </div></header>
+
+      {(await isDemo()) && <DemoGuide />}
 
       {!investees.length && (
         <section className="band"><div className="wrap">
@@ -58,7 +61,7 @@ export default async function Manager() {
       </div></section>
 
       <section className="band"><div className="wrap">
-        <h2>Review inbox</h2>
+        <h2 id="inbox">Review inbox</h2>
         <p className="sub">New submissions from investees, pre-screened by Claude. Open one to accept it or send it back.</p>
         <div style={{ display: "grid", gap: 10 }}>
           {inbox.length ? inbox.map((it) => (

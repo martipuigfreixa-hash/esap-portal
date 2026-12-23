@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { client, fileBlocks, MODEL } from "./ai";
+import { claimAiRun } from "./ai-guard";
 import { createAdminClient } from "./supabase/server";
 import { CATEGORIES, STANDARDS, type Assessment, type AssessmentFile, type AssessmentResult } from "./types";
 import { today } from "./util";
@@ -46,6 +47,8 @@ export async function analyseAssessment(id: string) {
   try {
     if (!process.env.ANTHROPIC_API_KEY) throw new Error("The Claude API key (ANTHROPIC_API_KEY) is not set in Vercel yet.");
     if (!files.length) throw new Error("The data room has no files.");
+    const blocked = await claimAiRun(a.fund_id);
+    if (blocked) throw new Error(blocked);
     const { blocks, names } = await fileBlocks(files);
     const brief = `Prospective investee: ${a.company} (${a.fi_type || "financial institution"}, ${a.country || "country not given"}). Today is ${today()}.
 The ${files.length} documents above are its data room. Carry out the E&S due diligence and draft the ESAP.`;
