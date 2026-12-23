@@ -4,7 +4,6 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { BetaContentBlockParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import mammoth from "mammoth";
 import { z } from "zod";
-import { claimAiRun } from "./ai-guard";
 import { createAdminClient } from "./supabase/server";
 import type { AiReview, Evidence, Investee, Item } from "./types";
 import { evidenceSig, isLate, today } from "./util";
@@ -84,8 +83,6 @@ export async function reviewItem(itemId: string) {
 
   try {
     if (!process.env.ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY is not set");
-    const blocked = await claimAiRun(item.fund_id);
-    if (blocked) throw new Error(blocked);
     const { blocks, names } = await fileBlocks(evs);
     const thread = (msgs ?? []).reverse().map((m) => `${m.role === "investee" ? "Investee" : "Fund"}: ${m.body}`).join("\n");
     const brief = `Investee: ${inv?.name} (${inv?.fi_type}, ${inv?.country}, E&S category ${inv?.category || "n/a"})
@@ -127,8 +124,6 @@ export async function draftReminder(inv: Investee, items: Item[], lastFeedback: 
         (i.status === "Changes requested" && lastFeedback[i.id] ? ` Our last feedback: ${lastFeedback[i.id]}` : ""),
     )
     .join("\n");
-  const blocked = await claimAiRun(inv.fund_id);
-  if (blocked) throw new Error(blocked);
   const res = await client().beta.messages.create({
     model: MODEL,
     max_tokens: 4000,

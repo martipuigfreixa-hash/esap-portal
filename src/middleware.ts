@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, isConfigured } from "@/lib/supabase/env";
 
-const PUBLIC = ["/login", "/auth", "/setup", "/demo", "/sample-data-room", "/sample-evidence"];
+const PUBLIC = ["/login", "/auth", "/setup", "/sample-data-room"];
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });

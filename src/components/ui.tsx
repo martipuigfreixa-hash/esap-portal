@@ -1,24 +1,12 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
 import { isOwner } from "@/lib/owner";
-import { getProfile } from "@/lib/session";
-import { createClient } from "@/lib/supabase/server";
-import { switchDemoView } from "@/app/demo/actions";
 import type { Item } from "@/lib/types";
 import { BUCKETS, bucket, evidenceSig, isLate } from "@/lib/util";
 
 export async function TopBar({ role, name }: { role: "manager" | "investee"; name?: string }) {
   const owner = role === "manager" && (await isOwner());
-  const demo = await isDemo();
   return (
-    <>
-    {demo && (
-      <div className="demobar"><div className="wrap">
-        <span><b>Demo sandbox.</b> Your own copy with fictitious data, deleted after 24 hours.</span>
-        <form action={switchDemoView}><button>{role === "manager" ? "Switch to investee view" : "Switch to fund view"}</button></form>
-        <Link href="/#demo">Book a real demo</Link>
-      </div></div>
-    )}
     <div className="top">
       <div className="wrap">
         <Link className="brand" href="/app" aria-label="Home"><Logo light size={34} /></Link>
@@ -35,20 +23,12 @@ export async function TopBar({ role, name }: { role: "manager" | "investee"; nam
             <span className="muted">{name}</span>
           )}
         </nav>
-        <form action="/auth/signout" method="post"><button>{demo ? "Leave demo" : "Sign out"}</button></form>
+        <form action="/auth/signout" method="post"><button>Sign out</button></form>
       </div>
     </div>
-    </>
   );
 }
 
-/** True when the signed-in person belongs to a public demo sandbox. */
-export async function isDemo() {
-  const { profile } = await getProfile();
-  if (!profile) return false;
-  const { data } = await (await createClient()).from("funds").select("is_demo").eq("id", profile.fund_id).maybeSingle();
-  return !!data?.is_demo;
-}
 
 export function StatusChip({ item }: { item: Pick<Item, "status" | "due_date"> }) {
   if (isLate(item)) return <span className="chip fail">Overdue · {item.status}</span>;

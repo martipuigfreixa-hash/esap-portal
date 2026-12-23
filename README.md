@@ -47,11 +47,3 @@ Supabase's built-in email sender is limited to a few sign-in emails per hour. Fo
 ## Run it on your own computer (optional)
 Install Node.js 20+, then `npm install`, copy `.env.example` to `.env.local`, fill it in, and run `npm run dev`.
 
-## Public demo sandboxes
-
-`/demo` gives every visitor a private sandbox fund with fictitious data, deleted after 24 hours.
-AI spending in sandboxes is capped (real funds are never capped):
-
-- `DEMO_AI_LIMIT`: Claude runs per sandbox (default 6)
-- `DEMO_AI_DAILY_LIMIT`: Claude runs across all sandboxes per 24 hours (default 40)
-- `DEMO_SANDBOXES_PER_HOUR`: new sandboxes per hour (default 30)

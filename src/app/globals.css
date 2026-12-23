@@ -205,17 +205,6 @@ table.esap input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
 
-/* demo sandbox */
-.demobar{background:var(--p-yellow);color:var(--t-yellow);font-size:14px}
-.demobar .wrap{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;min-height:44px}
-.demobar span{flex:1 1 280px}
-.demobar button{min-height:32px;padding:0 14px;background:transparent;border-color:var(--t-yellow);color:var(--t-yellow);font-size:14px}
-.demobar a{color:var(--t-yellow);font-weight:600}
-.guide{background:var(--card)}
-.guide summary{font-size:16px;color:var(--green-d)}
-.tour{margin:12px 0 0;padding-inline-start:22px;display:grid;gap:10px;max-width:90ch}
-button.link{display:inline;min-height:0;padding:0;border:0;background:none;color:var(--green);text-decoration:underline;font-weight:600;font-size:inherit;cursor:pointer}
-
 /* manager review of the AI draft */
 fieldset{border:0;margin:0;padding:0;min-width:0}
 .decision{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:16px}
